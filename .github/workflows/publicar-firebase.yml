@@ -37,7 +37,16 @@ jobs:
           mkdir -p _firebase/app
           cp index.html sw.js manifest.webmanifest _firebase/app/
           cp *.png _firebase/app/ 2>/dev/null || true
-          ls -la _firebase/app
+          # sw.js de la RAÍZ (no es el de la app): da de baja el service worker viejo que quedó en la raíz
+          # en los teléfonos que abrieron la app antes de que viviera en /app/. No borra datos.
+          cat > _firebase/sw.js <<'FIN'
+          self.addEventListener('install', () => self.skipWaiting());
+          self.addEventListener('activate', (e) => e.waitUntil((async () => {
+            await self.registration.unregister();
+            for (const c of await self.clients.matchAll({ type: 'window' })) c.navigate(c.url).catch(() => null);
+          })()));
+          FIN
+          ls -la _firebase _firebase/app
       - uses: actions/setup-node@v4
         with:
           node-version: 22
