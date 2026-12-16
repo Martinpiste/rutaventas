@@ -1,0 +1,12 @@
+{
+  "hosting": {
+    "public": ".",
+    "ignore": ["firebase.json", "README.md", "**/.*", "**/node_modules/**"],
+    "headers": [
+      {
+        "regex": "^/(index\\.html|sw\\.js|manifest\\.webmanifest)?$",
+        "headers": [{ "key": "Cache-Control", "value": "no-cache" }]
+      }
+    ]
+  }
+}
