@@ -1,0 +1,44 @@
+# RutaVentas: cada vez que se sube algo a la rama main, publica index.html, sw.js, manifest e íconos
+# en Firebase Hosting (https://rutaventas-app.firebaseapp.com). GitHub Pages sigue publicando igual que siempre.
+# Necesita el secreto FIREBASE_SERVICE_ACCOUNT (Settings › Secrets and variables › Actions).
+# Solo publica la página: NO toca las reglas ni los datos de Firestore.
+name: Publicar en Firebase
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: publicar-firebase
+  cancel-in-progress: false
+
+jobs:
+  publicar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - name: Revisar que esté la app
+        run: |
+          test -f index.html || { echo "::error::No está index.html en la raíz"; exit 1; }
+          test -f sw.js || { echo "::error::No está sw.js en la raíz"; exit 1; }
+          grep -o '<meta name="rutaventas-version" content="[^"]*">' index.html || { echo "::error::index.html no es de RutaVentas"; exit 1; }
+      - name: Revisar la llave
+        env:
+          SA: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
+        run: |
+          if [ -z "$SA" ]; then echo "::error::Falta el secreto FIREBASE_SERVICE_ACCOUNT. No se publicó nada."; exit 1; fi
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Publicar en Firebase Hosting
+        env:
+          SA: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
+        run: |
+          printf '%s' "$SA" > "$RUNNER_TEMP/sa.json"
+          export GOOGLE_APPLICATION_CREDENTIALS="$RUNNER_TEMP/sa.json"
+          npx --yes firebase-tools@latest deploy --only hosting --project rutaventas-app --non-interactive --message "$(git log -1 --format=%s)"
+          rm -f "$RUNNER_TEMP/sa.json"
