@@ -1,10 +1,14 @@
 {
   "hosting": {
-    "public": ".",
-    "ignore": ["firebase.json", "README.md", "**/.*", "**/node_modules/**"],
+    "public": "_firebase",
+    "ignore": ["firebase.json", "**/.*", "**/node_modules/**"],
+    "redirects": [
+      { "source": "/", "destination": "/app/", "type": 302 },
+      { "source": "/index.html", "destination": "/app/", "type": 302 }
+    ],
     "headers": [
       {
-        "regex": "^/(index\\.html|sw\\.js|manifest\\.webmanifest)?$",
+        "regex": "^/app/(index\\.html|sw\\.js|manifest\\.webmanifest)?$",
         "headers": [{ "key": "Cache-Control", "value": "no-cache" }]
       }
     ]
